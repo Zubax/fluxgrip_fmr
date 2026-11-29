@@ -89,7 +89,7 @@ class ForceSensorInterface:
             await asyncio.sleep(0.001)
 
     async def flush(self) -> None:
-        await self._read_serial_data()
+        await asyncio.to_thread(self._port.reset_input_buffer)
         self._backlog = b""
 
     async def tare(self, *, sample_count: int = 50) -> NDArray[np.float64]:
