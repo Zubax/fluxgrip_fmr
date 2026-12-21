@@ -19,7 +19,6 @@ from setup_serial_links import FORCE_SENSOR_PORT, STEP_DRIVE_PORT
 
 LOGGER = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SLCAN_REMOVE_COMMAND = "sudo ./scripts/setup_slcan --remove-all"
 DEFAULT_OPENAI_MODEL = "gpt-5.4-mini"
 DEFAULT_REASONING_EFFORT = "low"
 DEFAULT_TEMPERATURE = 1.0
@@ -131,16 +130,6 @@ def main() -> int:
         level=logging.DEBUG if args.debug else logging.CRITICAL,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-
-    slcan_interfaces = setup_slcan_interfaces()
-    if slcan_interfaces:
-        print(
-            f"ERROR: Existing SLCAN interface(s) detected: {', '.join(slcan_interfaces)}",
-            file=sys.stderr,
-        )
-        print("Please remove them before running this optimizer:", file=sys.stderr)
-        print(f"  {SLCAN_REMOVE_COMMAND}", file=sys.stderr)
-        return 1
 
     try:
         asyncio.run(run(args))
@@ -571,9 +560,6 @@ def llm_response_format(*, demag_min: int, demag_max: int) -> dict[str, Any]:
         },
     }
 
-
-def setup_slcan_interfaces() -> list[str]:
-    return sorted(path.name for path in Path("/sys/class/net").glob("slcan*"))
 
 
 def model_supports_custom_temperature(model: str) -> bool:

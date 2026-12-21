@@ -66,21 +66,29 @@ The move commands show a duration progress bar and always send `STOP` when the c
 
 ## 4. Check FluxGrip Control
 
-Make sure `CYPHAL_PATH` points to the DSDL root namespaces before using the FluxGrip client. The client auto-detects the
-available `com.zubax.fluxgrip` node by default.
+The client uses Cyphal 1.1 through Cynic. Install `cn` in `~/fluxgrip_cynic/.venv` or on PATH,
+and run `git -C ~/fluxgrip_cynic submodule update --init lib/zubax_dsdl` to install the message definitions.
+Set `FLUXGRIP_CYNIC` to use another checkout. The default interface is an existing `slcan0`, falling
+back to the first Zubax Babel serial adapter. Use `--can-iface can0` before the subcommand to override it.
+
+Connect only one FluxGrip. The shared `command.i8` topic reaches every subscriber.
+The optional target node ID checks the current sender and cannot isolate commands.
+Cynic manages the local node ID. Start with a read-only check.
+
+```shell
+./force_rig/fluxgrip_client.py status
+```
+
+The following commands actuate the magnet and wait for feedback confirming the requested state.
 
 ```shell
 ./force_rig/fluxgrip_client.py magnetize
 ./force_rig/fluxgrip_client.py demagnetize
 ```
 
-Set demag values with exactly 64 signed integer values:
-
-```shell
-./force_rig/fluxgrip_client.py set-demag --values "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"
-```
-
-Or load values from a file:
+Use 64 signed 8-bit values for the demagnetization sequence. The client reads the current
+configuration, replaces only `ds`, restarts the device and checks the saved configuration.
+Use a validated sequence for the connected hardware.
 
 ```shell
 ./force_rig/fluxgrip_client.py set-demag --file demag_values.txt

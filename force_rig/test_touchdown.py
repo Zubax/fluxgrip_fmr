@@ -12,7 +12,6 @@ from force_rig_interface import ForceRigConfig, ForceRigInterface, RemainingForc
 from setup_serial_links import FORCE_SENSOR_PORT, STEP_DRIVE_PORT
 
 LOGGER = logging.getLogger(__name__)
-SLCAN_REMOVE_COMMAND = "sudo ./scripts/setup_slcan --remove-all"
 
 DEFAULT_DEMAGNETIZATION_SEQUENCE = [
     -100,
@@ -157,16 +156,6 @@ def main() -> int:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
 
-    slcan_interfaces = setup_slcan_interfaces()
-    if slcan_interfaces:
-        print(
-            f"✗ Existing SLCAN interface(s) detected: {', '.join(slcan_interfaces)}",
-            file=sys.stderr,
-        )
-        print("Please remove them before running this test:", file=sys.stderr)
-        print(f"  {SLCAN_REMOVE_COMMAND}", file=sys.stderr)
-        return 1
-
     try:
         result = asyncio.run(run(args))
     except KeyboardInterrupt:
@@ -250,9 +239,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--target-node-id", type=node_id, default=None)
     return parser
 
-
-def setup_slcan_interfaces() -> list[str]:
-    return sorted(path.name for path in Path("/sys/class/net").glob("slcan*"))
 
 
 async def run(args: argparse.Namespace) -> RemainingForceResult:

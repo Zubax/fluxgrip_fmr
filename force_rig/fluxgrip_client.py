@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import logging
 import sys
 from pathlib import Path
@@ -42,7 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=0,
         help="Zubax Babel index under /dev/serial/by-id when --can-iface is not set.",
     )
-    parser.add_argument("--controller-node-id", type=node_id, default=1, help="Local Cyphal controller node-ID.")
+    parser.add_argument("--controller-node-id", type=node_id, default=1, help="Legacy option. Cynic assigns the local node ID.")
     parser.add_argument(
         "--target-node-id",
         type=node_id,
@@ -51,6 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers.add_parser("status", help="Read live feedback without actuating the magnet.")
     subparsers.add_parser("magnetize", help="Command FluxGrip to magnetize.")
     subparsers.add_parser("demagnetize", help="Command FluxGrip to demagnetize.")
 
@@ -98,6 +100,10 @@ async def run(args: argparse.Namespace) -> None:
     print("→ Connecting to FluxGrip...", flush=True)
     async with interface:
         print("✓ FluxGrip connected")
+
+        if args.command == "status":
+            print(json.dumps(await interface.feedback(), indent=2))
+            return
 
         if args.command == "magnetize":
             print("→ Magnetizing...")
