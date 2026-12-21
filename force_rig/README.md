@@ -99,3 +99,23 @@ To set values and run a magnetize/demagnetize cycle:
 ```shell
 ./force_rig/fluxgrip_client.py cycle --file demag_values.txt --settle 1.0
 ```
+
+## 5. Measure magnetized pull force
+
+Start with a clear, unloaded platform, calibrated sensors and one FluxGrip on the bus.
+Check travel clearance for both directions. This script moves the plate automatically.
+
+```shell
+./force_rig/test_pull_force.py --max-pull-force 700 --touch-force 4 --pull-timeout 25
+```
+
+The rig tares 50 samples, lowers slowly to +4 N, stops for 0.5 s, then connects
+and magnetizes. After 1 s it raises slowly and displays live peak tension as a positive magnitude.
+At or above 700 N tension it stops, lowers slowly for the measured upward duration,
+stops again and demagnetizes. Sampling and motor response can cause overshoot.
+The return is timed and has no position feedback.
+
+At timeout the motor stops without reversing. The script does not detect detachment.
+Every test exit, including errors and Ctrl+C, attempts to stop the motor and confirm
+demagnetization through feedback. Cleanup retries once. If power or communication
+is lost, treat the magnet as energized until its state is verified.
