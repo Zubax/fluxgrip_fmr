@@ -6,7 +6,7 @@
 #include <avr/interrupt.h>
 
 static const uint16_t DRIVER_TIMER_OCR1A_SLOW = 65535U;
-static const uint16_t DRIVER_TIMER_OCR1A_FAST = 13106U;  // 5x faster than slow: (65535 + 1) / 5 - 1.
+static const uint16_t DRIVER_TIMER_OCR1A_FAST = 13106U;  // Fast retains the original divide-by-1 clock.
 
 struct pin_spec
 {
@@ -75,7 +75,7 @@ void platform_driver_setup(void)
     // Enable PWM on D9 (PB1) [PULSE]
     // Set Timer1 to CTC mode with Toggle on Compare Match on OC1A
     TCCR1A = (1 << COM1A0); // Toggle OC1A on compare match
-    TCCR1B = (1 << WGM12) | (1 << CS10); // CTC mode, prescaler = 1
+    TCCR1B = (1 << WGM12) | (1 << CS11); // CTC mode, slow prescaler = 8
     OCR1A = DRIVER_TIMER_OCR1A_SLOW; // Frequency value Square wave output
 
     DDRB |= (1 << PB2);  // Enable output on D10 (PB2) [DIRECTION]
@@ -86,6 +86,8 @@ void platform_driver_step(bool direction, bool fast)
 {
     DDRB |= (1 << PB1);  // Enable output on D9 (PB1) [PULSE]
     OCR1A = fast ? DRIVER_TIMER_OCR1A_FAST : DRIVER_TIMER_OCR1A_SLOW;
+    // Toggle frequency = F_CPU / (2 * prescaler * (OCR1A + 1)).
+    TCCR1B = (1 << WGM12) | (fast ? (1 << CS10) : (1 << CS11));
     // Update DIR pin
     if (direction)
     {

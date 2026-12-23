@@ -102,11 +102,14 @@ To set values and run a magnetize/demagnetize cycle:
 
 ## 5. Measure magnetized pull force
 
+The slower firmware uses a 240-second descent timeout and a 200-second pull timeout here.
+The residual force test and optimizer use 240 seconds down and 120 seconds up.
+
 Start with a clear, unloaded platform, calibrated sensors and one FluxGrip on the bus.
 Check travel clearance for both directions. This script moves the plate automatically.
 
 ```shell
-./force_rig/test_pull_force.py --max-pull-force 700 --touch-force 4 --pull-timeout 25
+./force_rig/test_pull_force.py --max-pull-force 700 --touch-force 4 --pull-timeout 200
 ```
 
 The rig tares 50 samples, lowers slowly to +4 N, stops for 0.5 s, then connects

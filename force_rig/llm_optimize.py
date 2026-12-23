@@ -232,13 +232,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--touch-timeout",
         type=positive_float,
-        default=30.0,
+        default=ForceRigConfig.touch_timeout_s,
         help="Max seconds to search downward.",
     )
     parser.add_argument(
         "--pull-timeout",
         type=positive_float,
-        default=15.0,
+        default=ForceRigConfig.pull_timeout_s,
         help="Seconds to pull upward per run.",
     )
     parser.add_argument(

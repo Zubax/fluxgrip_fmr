@@ -22,8 +22,8 @@ class ForceRigConfig:
     force_port: str = FORCE_SENSOR_PORT
     drive_port: str = STEP_DRIVE_PORT
     touch_force_n: float = 0.3
-    touch_timeout_s: float = 30.0
-    pull_timeout_s: float = 15.0
+    touch_timeout_s: float = 240.0
+    pull_timeout_s: float = 120.0
     tare_samples: int = 50
     sample_period_s: float = 0.02
     max_pull_force_n: float = 10.0

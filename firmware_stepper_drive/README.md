@@ -8,6 +8,10 @@ To control the motor you will need to send commands using the serial interface:
 
 The serial port is configured at **38400-8N1**.
 
+At 16 MHz, the default `slow` setting generates 15.26 step pulses per second
+(one eighth of the previous speed). `fast` remains at 610.37 pulses per second.
+Allow eight times as long for the same slow travel distance.
+
 ## Hardware configuration
 
 | Microstep driver | Arduino      |

@@ -182,12 +182,12 @@ def main():
     parser.add_argument("--drive-port", default=ForceRigConfig.drive_port)
     parser.add_argument("--can-iface", help="Cynic CAN interface")
     parser.add_argument("--touch-force", type=positive, default=4, help="Contact threshold in N")
-    parser.add_argument("--touch-timeout", type=positive, default=30, help="Descent timeout in seconds")
+    parser.add_argument("--touch-timeout", type=positive, default=ForceRigConfig.touch_timeout_s, help="Descent timeout in seconds")
     parser.add_argument("--settle-after-touch", type=positive, default=0.5, help="Contact settling seconds")
     parser.add_argument("--magnetized-hold", type=positive, default=1, help="Settling seconds after magnetization")
     parser.add_argument("--max-pull-force", "--max-pulling-force", type=positive, default=700,
                         help="Tension limit in N")
-    parser.add_argument("--pull-timeout", type=positive, default=25, help="Maximum upward travel time in seconds")
+    parser.add_argument("--pull-timeout", type=positive, default=200, help="Maximum upward travel time in seconds")
     args = parser.parse_args()
     try:
         result = asyncio.run(run(args))
