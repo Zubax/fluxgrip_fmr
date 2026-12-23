@@ -132,7 +132,7 @@ class StepDriveControl:
         self,
         command: StepDriveCommand,
         *,
-        timeout_s: float = 2.0,
+        timeout_s: float = 5.0,
         retry_interval_s: float = 0.25,
     ) -> None:
         if timeout_s <= 0:
@@ -170,8 +170,10 @@ class StepDriveControl:
             await asyncio.sleep(0.001)
 
     async def flush(self) -> None:
-        await self._read_serial_data()
+        # Firmware continuously streams state, even while the host is idle.
+        # One read_all() only drains the currently visible driver buffer.
         self._backlog = b""
+        await asyncio.to_thread(self._port.reset_input_buffer)
 
     async def _read_one_packet(self) -> Packet | None:
         await self._read_serial_data()
@@ -182,7 +184,10 @@ class StepDriveControl:
         self._port.timeout = 0
         chunk = await asyncio.to_thread(self._port.read_all)
         if chunk:
-            self._backlog += chunk
+            # A USB adapter can still deliver queued reports after a flush.
+            # Keep enough for the newest complete frame and a partial one.
+            frame_size = Packet.HEADER_STRUCT.size + self.COMMAND_STRUCT.size + Packet.CRC_SIZE
+            self._backlog = (self._backlog + chunk)[-2 * frame_size:]
 
 
 def normalize_speed(speed: str | StepSpeed) -> StepSpeed:
