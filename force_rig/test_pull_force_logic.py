@@ -27,7 +27,7 @@ class PullTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result.limited)
         self.assertEqual(self.events.mock_calls, [
             call.tare(), call.motor.down("slow"), call.motor.stop(), call.sleep(0.5),
-            call.magnet.start(), call.magnet.magnetize(), call.sleep(1.0),
+            call.magnet.start(), call.magnet.magnetize(), call.magnet.force_magnetize(), call.sleep(1.0),
             call.motor.up("slow"), call.motor.stop(), call.motor.down("slow"),
             call.sleep(result.elapsed_s), call.motor.stop(), call.motor.stop(), call.magnet.demagnetize(),
         ])
@@ -135,3 +135,12 @@ class PullTests(unittest.IsolatedAsyncioTestCase):
         ])
         peak, _, limited, detached = await self.rig.pull()
         self.assertEqual((peak, limited, detached), (50, True, False))
+
+    async def test_force_cycle_failure_prevents_lift(self):
+        self.rig.touchdown = AsyncMock(return_value=4)
+        self.rig._fluxgrip.force_magnetize.side_effect = TimeoutError
+        with patch("test_pull_force.asyncio.sleep", new_callable=AsyncMock):
+            with self.assertRaises(TimeoutError):
+                await self.rig.measure()
+        self.rig._step_drive.up.assert_not_awaited()
+        self.rig._fluxgrip.demagnetize.assert_awaited_once()

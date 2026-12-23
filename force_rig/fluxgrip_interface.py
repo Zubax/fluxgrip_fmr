@@ -140,6 +140,22 @@ class FluxGripInterface:
     async def magnetize(self, *, timeout_s=10.0):
         await self._command_and_wait(True, timeout_s)
 
+    async def force_magnetize(self, *, timeout_s=10.0):
+        """Repeat magnetization while already on and verify the new cycle."""
+        async with asyncio.timeout(timeout_s):
+            before = await self.feedback()
+            if before["error_code"] or before["state"] != 2:
+                raise RuntimeError(f"FluxGrip is not ready for forced magnetization: {before}")
+            cycles = before["cycles_on_off"][0]
+            await self._run("pub", "-t", "3", "command.i8", "--", r"\x02")
+            while True:
+                msg = await self.feedback()
+                if msg["error_code"] or msg["state"] not in (1, 2):
+                    raise RuntimeError(f"Unexpected state during forced magnetization: {msg}")
+                # The counter increments at cycle start. Wait for completion as well.
+                if msg["cycles_on_off"][0] == (cycles + 1) % (1 << 24) and msg["state"] == 2:
+                    return
+
     async def demagnetize(self, *, timeout_s=60.0):
         await self._command_and_wait(False, timeout_s)
 

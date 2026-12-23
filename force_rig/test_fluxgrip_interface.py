@@ -56,3 +56,17 @@ class TestFluxGrip(unittest.IsolatedAsyncioTestCase):
         for values in ([0] * 63, [128] * 64, [-129] * 64):
             with self.assertRaises(ValueError):
                 normalize_demag_values(values)
+
+    async def test_force_waits_for_new_cycle_and_completion(self):
+        before = dict(self.on, cycles_on_off=[11, 10])
+        after = dict(self.on, cycles_on_off=[12, 10])
+        self.device.feedback = AsyncMock(side_effect=[before, before, dict(after, state=1), after])
+        await self.device.force_magnetize()
+        self.device._run.assert_awaited_once_with("pub", "-t", "3", "command.i8", "--", r"\x02")
+        self.assertEqual(self.device.feedback.await_count, 4)
+
+    async def test_force_requires_magnetized_state(self):
+        self.device.feedback = AsyncMock(return_value=self.off)
+        with self.assertRaises(RuntimeError):
+            await self.device.force_magnetize()
+        self.device._run.assert_not_awaited()

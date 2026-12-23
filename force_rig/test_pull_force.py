@@ -132,6 +132,8 @@ class PullRig(ForceRigInterface):
         magnet = self._require_fluxgrip()
         await magnet.start()
         await magnet.magnetize()
+        print("Magnetized. Requesting a second magnetization cycle...", flush=True)
+        await magnet.force_magnetize()
         await asyncio.sleep(self.config.magnetized_hold_s)
         print("Raising the plate...", flush=True)
         try:
@@ -199,7 +201,7 @@ def main():
     parser.add_argument("--touch-force", type=positive, default=4, help="Contact threshold in N")
     parser.add_argument("--touch-timeout", type=positive, default=ForceRigConfig.touch_timeout_s, help="Descent timeout in seconds")
     parser.add_argument("--settle-after-touch", type=positive, default=0.5, help="Contact settling seconds")
-    parser.add_argument("--magnetized-hold", type=positive, default=1, help="Settling seconds after magnetization")
+    parser.add_argument("--magnetized-hold", type=positive, default=1, help="Settling seconds after the second magnetization")
     parser.add_argument("--max-pull-force", "--max-pulling-force", type=positive, default=700,
                         help="Tension limit in N")
     parser.add_argument("--pull-timeout", type=positive, default=200, help="Maximum upward travel time in seconds")

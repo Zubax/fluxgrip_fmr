@@ -113,7 +113,10 @@ Check travel clearance for both directions. This script moves the plate automati
 ```
 
 The rig tares 50 samples, lowers slowly to +4 N, stops for 0.5 s, then connects
-and magnetizes. After 1 s it raises slowly and displays live peak tension as a positive magnitude.
+and magnetizes. Once magnetized, the rig sends FORCE (2) to repeat magnetization
+without switching off. It verifies that the ON counter advanced and the magnetized
+state returned before settling for 1 s. It then raises slowly and displays live peak
+tension as a positive magnitude. If confirmation fails, cleanup runs without lifting.
 At or above 700 N tension it stops, lowers slowly for the measured upward duration,
 stops again and demagnetizes. Sampling and motor response can cause overshoot.
 The return is timed and has no position feedback.
