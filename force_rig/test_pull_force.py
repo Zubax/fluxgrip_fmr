@@ -13,12 +13,18 @@ from fluxgrip_interface import FluxGripConfig, FluxGripInterface
 from force_rig_interface import ForceRigConfig, ForceRigInterface
 
 
+DETACH_MIN_PEAK_N = 10.0
+DETACH_REMAINING_FRACTION = 0.20
+DETACH_SAMPLES = 3
+
+
 @dataclass(frozen=True)
 class PullResult:
     contact_n: float
     peak_n: float
     elapsed_s: float
     limited: bool
+    detached: bool
 
 
 class PullRig(ForceRigInterface):
@@ -55,6 +61,7 @@ class PullRig(ForceRigInterface):
     async def pull(self):
         peak = 0.0
         limited = False
+        low_samples = 0
         async with self.moving("up") as start:
             deadline = asyncio.timeout(self.config.pull_timeout_s)
             try:
@@ -65,13 +72,19 @@ class PullRig(ForceRigInterface):
                         if peak >= self.config.max_pull_force_n:
                             limited = True
                             break
+                        if peak > DETACH_MIN_PEAK_N and tension <= peak * DETACH_REMAINING_FRACTION:
+                            low_samples += 1
+                            if low_samples == DETACH_SAMPLES:
+                                break
+                        else:
+                            low_samples = 0
                         print(f"\rPeak tension {peak:.3f} N", end="", flush=True)
             except TimeoutError:
                 if not deadline.expired():
                     raise
             elapsed = time.monotonic() - start
         print(f"\rPeak tension {peak:.3f} N", flush=True)
-        return peak, elapsed, limited
+        return peak, elapsed, limited, low_samples == DETACH_SAMPLES
 
     async def shutdown(self):
         # A missing STOP acknowledgement must not prevent the Off attempt.
@@ -122,7 +135,7 @@ class PullRig(ForceRigInterface):
         await asyncio.sleep(self.config.magnetized_hold_s)
         print("Raising the plate...", flush=True)
         try:
-            peak, elapsed, limited = await self.pull()
+            peak, elapsed, limited, detached = await self.pull()
         except BaseException:
             print()
             raise
@@ -130,7 +143,9 @@ class PullRig(ForceRigInterface):
             print(f"Limit reached at {peak:.3f} N. Returning for {elapsed:.3f} s.", flush=True)
             async with self.moving("down"):
                 await asyncio.sleep(elapsed)
-        return PullResult(contact, peak, elapsed, limited)
+        elif detached:
+            print(f"Detachment detected {elapsed:.3f} s into the lift. Motor stopped.", flush=True)
+        return PullResult(contact, peak, elapsed, limited, detached)
 
 
 def positive(value):
@@ -199,8 +214,12 @@ def main():
         return 1
     print(f"Touchdown {result.contact_n:+.3f} N | Peak tension {result.peak_n:.3f} N | "
           f"Upward motion {result.elapsed_s:.3f} s")
-    print("Limit reached. Timed return complete and demagnetization confirmed." if result.limited
-          else "Pull timeout reached. Demagnetization confirmed. Detachment unverified.")
+    if result.limited:
+        print("Limit reached. Timed return complete.")
+    elif result.detached:
+        print(f"Detachment detected at {result.elapsed_s:.3f} s.")
+    else:
+        print("Pull timeout reached without detecting detachment.")
     return 0
 
 

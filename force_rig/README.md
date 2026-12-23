@@ -118,7 +118,10 @@ At or above 700 N tension it stops, lowers slowly for the measured upward durati
 stops again and demagnetizes. Sampling and motor response can cause overshoot.
 The return is timed and has no position feedback.
 
-At timeout the motor stops without reversing. The script does not detect detachment.
+After peak tension exceeds 10 N, three consecutive readings at or below 20% of the
+peak indicate detachment. The motor stops on the third reading, and the script
+reports the detection time from the start of the lift and the peak tension.
+Both detachment and timeout stop the motor without reversing.
 Every test exit, including errors and Ctrl+C, attempts to stop the motor and confirm
 demagnetization through feedback. Cleanup retries once. If power or communication
 is lost, treat the magnet as energized until its state is verified.

@@ -51,8 +51,8 @@ class PullTests(unittest.IsolatedAsyncioTestCase):
             return next(samples, 0)
 
         self.rig.total_force_n = sample
-        peak, _, limited = await self.rig.pull()
-        self.assertEqual((peak, limited), (8, False))
+        peak, _, limited, detached = await self.rig.pull()
+        self.assertEqual((peak, limited, detached), (8, False, False))
         self.rig._step_drive.stop.assert_awaited_once()
         self.rig._step_drive.down.assert_not_awaited()
 
@@ -82,7 +82,7 @@ class PullTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_timeout_demagnetizes_without_return(self):
         self.rig.touchdown = AsyncMock(return_value=0.3)
-        self.rig.pull = AsyncMock(return_value=(8, 15, False))
+        self.rig.pull = AsyncMock(return_value=(8, 15, False, False))
         with patch("test_pull_force.asyncio.sleep", new_callable=AsyncMock):
             await self.rig.measure()
         self.rig._step_drive.down.assert_not_awaited()
@@ -115,3 +115,23 @@ class PullTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "DEMAGNETIZATION UNCONFIRMED"):
             await self.rig.finish()
         self.assertEqual(self.rig._fluxgrip.demagnetize.await_count, 2)
+
+    async def test_detachment_stops_without_return_and_demagnetizes(self):
+        self.rig.touchdown = AsyncMock(return_value=0.3)
+        self.rig.total_force_n = AsyncMock(side_effect=[-40, -8, -6, -1])
+        with patch("test_pull_force.asyncio.sleep", new_callable=AsyncMock):
+            result = await self.rig.measure()
+        self.assertTrue(result.detached)
+        self.assertFalse(result.limited)
+        self.assertEqual(result.peak_n, 40)
+        self.assertEqual(self.events.mock_calls[-4:], [
+            call.motor.up("slow"), call.motor.stop(), call.motor.stop(), call.magnet.demagnetize(),
+        ])
+        self.rig._step_drive.down.assert_not_awaited()
+
+    async def test_small_peak_and_brief_dips_do_not_trigger(self):
+        self.rig.total_force_n = AsyncMock(side_effect=[
+            -10, 0, 0, 0, -30, -5, -5, -7, -5, -5, -50,
+        ])
+        peak, _, limited, detached = await self.rig.pull()
+        self.assertEqual((peak, limited, detached), (50, True, False))
