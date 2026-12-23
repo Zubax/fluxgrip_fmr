@@ -1,0 +1,20 @@
+# KiCad local preferences and editor locks
+*.kicad_prl
+~*.lck
+*.kicad_pcb.lock
+
+# Autosaves and project backups
+_autosave-*
+_autosave.kicad_sch
+~*.kicad_sch
+*-backups/
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.kicad_pro-bak
+*.kicad_sym-bak
+
+# Local KiCad caches
+fp-info-cache
+sym-info-cache
+*.kicad_pcb.cache
+*.kicad_sch.cache
