@@ -128,3 +128,15 @@ Both detachment and timeout stop the motor without reversing.
 Every test exit, including errors and Ctrl+C, attempts to stop the motor and confirm
 demagnetization through feedback. Cleanup retries once. If power or communication
 is lost, treat the magnet as energized until its state is verified.
+
+### Pull reports
+
+Each lift with at least one reading creates a timestamped directory under
+`pull_results/` in the repository root. Override the parent directory with `--results-dir PATH`.
+Open `tension.png` in a browser to compare measured tension and the running peak.
+`tension.csv` contains elapsed seconds and both force traces in newtons. Negative
+tension indicates compression. `summary.json` records the peak, its first occurrence,
+the sample count and the outcome. Time starts at the upward motion acknowledgement.
+
+The script saves readings after cleanup, including partial lifts on handled errors
+or interruptions. A power loss or forced process kill can lose the current run.

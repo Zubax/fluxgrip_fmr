@@ -8,6 +8,10 @@ import sys
 import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from pull_report import save_report
 
 from fluxgrip_interface import FluxGripConfig, FluxGripInterface
 from force_rig_interface import ForceRigConfig, ForceRigInterface
@@ -28,6 +32,10 @@ class PullResult:
 
 
 class PullRig(ForceRigInterface):
+    def __init__(self, config=None, **kwargs):
+        super().__init__(config, **kwargs)
+        self.samples = []
+
     @asynccontextmanager
     async def moving(self, direction):
         drive = self._require_step_drive()
@@ -59,6 +67,7 @@ class PullRig(ForceRigInterface):
                 raise
 
     async def pull(self):
+        self.samples.clear()
         peak = 0.0
         limited = False
         low_samples = 0
@@ -69,6 +78,7 @@ class PullRig(ForceRigInterface):
                     while True:
                         tension = -(await self.sample())
                         peak = max(peak, tension)
+                        self.samples.append((time.monotonic() - start, tension, peak))
                         if peak >= self.config.max_pull_force_n:
                             limited = True
                             break
@@ -158,14 +168,40 @@ def positive(value):
 
 
 async def run(args):
-    config = ForceRigConfig(
+    started = datetime.now().astimezone()
+    args.results_dir.mkdir(parents=True, exist_ok=True)
+    rig = PullRig(build_config(args))
+    outcome = "Incomplete test"
+    try:
+        result = await operate(rig)
+        outcome = "Force limit" if result.limited else "Detached" if result.detached else "Pull timeout"
+        return result
+    except (KeyboardInterrupt, asyncio.CancelledError):
+        outcome = "Interrupted"
+        raise
+    finally:
+        if rig.samples:
+            pending_error = sys.exc_info()[0]
+            try:
+                folder = save_report(args.results_dir, started, rig.samples, outcome)
+                print(f"Pull report saved in {folder.resolve()}", flush=True)
+            except Exception as exc:
+                print(f"Could not save pull report: {exc}", file=sys.stderr)
+                if pending_error is None:
+                    raise
+
+
+def build_config(args):
+    return ForceRigConfig(
         force_port=args.force_port, drive_port=args.drive_port,
         fluxgrip=FluxGripConfig(can_iface=args.can_iface),
         max_pull_force_n=args.max_pull_force, pull_timeout_s=args.pull_timeout,
         touch_timeout_s=args.touch_timeout, touch_force_n=args.touch_force,
         settle_after_touch_s=args.settle_after_touch, magnetized_hold_s=args.magnetized_hold,
     )
-    rig = PullRig(config)
+
+
+async def operate(rig):
     loop = asyncio.get_running_loop()
     task = asyncio.current_task()
     interrupted = False
@@ -195,6 +231,8 @@ def main():
         epilog="Only the force limit triggers a timed return. "
                "Every exit attempts to stop and confirm demagnetization.",
     )
+    parser.add_argument("--results-dir", type=Path, default=Path(__file__).resolve().parents[1] / "pull_results",
+                        help="Store a separate CSV, PNG graph and summary for each pull")
     parser.add_argument("--force-port", default=ForceRigConfig.force_port)
     parser.add_argument("--drive-port", default=ForceRigConfig.drive_port)
     parser.add_argument("--can-iface", help="Cynic CAN interface")

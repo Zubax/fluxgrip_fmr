@@ -8,3 +8,6 @@ __pycache__/
 # Force-rig optimizer runtime output
 force_rig/llm_optimize_state.json
 force_rig/llm_optimize_results.csv
+
+# Generated pull-test reports
+/pull_results/
